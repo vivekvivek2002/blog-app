@@ -1,0 +1,51 @@
+const User = require('../models/user');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+
+exports.register = async(req,res)=>{
+try{
+ const {username,password}=req.body;
+
+ const hashed=await bcrypt.hash(password,10);
+
+ const user = new User({
+   username,
+   password:hashed
+ });
+
+ await user.save();
+ res.send('Registered Successfully');
+
+}catch(error){
+     res.send(error.message);
+}
+};
+
+exports.login = async(req,res)=>{
+try{
+ const {username,password}=req.body;
+
+ const user=await User.findOne({username});
+ if(!user) return res.send('User not found');
+
+ const valid=await bcrypt.compare(password,user.password);
+ if(!valid) return res.send('Invalid Password');
+
+ const token=jwt.sign(
+ {id:user._id,role:user.role},
+ process.env.JWT_SECRET
+ );
+
+ res.json({
+  message:'Login Successful',
+  token
+ });
+}
+catch(error){
+    res.send(error.message);
+}
+};
+exports.logout=(req,res)=>{
+    req.session.destroy();
+    res.send('Logged out')
+}
